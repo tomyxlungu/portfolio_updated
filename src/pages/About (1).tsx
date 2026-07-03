@@ -1,13 +1,14 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-gsap.registerPlugin(ScrollTrigger);
 import { gsap } from 'gsap';
-import { Search, Wrench, LifeBuoy, Target, ShieldCheck, MessageCircle, ArrowUpRight } from 'lucide-react';
+gsap.registerPlugin(ScrollTrigger);
+import { Search, Wrench, LifeBuoy, Target, ShieldCheck, MessageCircle } from 'lucide-react';
 
 /**
- * Design language: "Blueprint"
- * — near-black charcoal base with a faint schematic grid
- * — a signal-teal accent standing in for an active connection / uptime
+ * Design language: "Blueprint" (Signal variant)
+ * — near-black charcoal base (#0b090a) with a faint schematic grid
+ * — white accent standing in for an active connection / uptime
+ *   (replaces the earlier signal-teal accent, matching Home.tsx)
  * — JetBrains Mono for system-readout labels, Space Grotesk for display type
  * — signature element: a live-looking "system status" panel, since this is
  *   a company whose entire job is keeping other people's systems online
@@ -18,6 +19,11 @@ import { Search, Wrench, LifeBuoy, Target, ShieldCheck, MessageCircle, ArrowUpRi
 
 const About: React.FC = () => {
   const headerRef = useRef<HTMLDivElement>(null);
+
+  const ctaBtnRef = useRef<HTMLButtonElement>(null);
+  const ctaGlowRef = useRef<HTMLDivElement>(null);
+  const ctaShineRef = useRef<HTMLDivElement>(null);
+  const ctaIconRef = useRef<SVGSVGElement>(null);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -40,6 +46,72 @@ const About: React.FC = () => {
           { opacity: 1, y: 0, stagger: 0.12, duration: 0.7, ease: 'power3.out' },
           '-=0.4'
         );
+
+      // --- Final CTA button interaction (GSAP-driven, matches Home hero button) ---
+      const btn = ctaBtnRef.current;
+      const glow = ctaGlowRef.current;
+      const shine = ctaShineRef.current;
+      const icon = ctaIconRef.current;
+      if (!btn || !glow || !shine || !icon) return;
+
+      gsap.set(shine, { xPercent: -130, skewX: -20 });
+      gsap.set(glow, { opacity: 0 });
+
+      const xTo = gsap.quickTo(btn, 'x', { duration: 0.4, ease: 'power3.out' });
+      const yTo = gsap.quickTo(btn, 'y', { duration: 0.4, ease: 'power3.out' });
+      const scaleTo = gsap.quickTo(btn, 'scale', { duration: 0.4, ease: 'power3.out' });
+      const glowOpacityTo = gsap.quickTo(glow, 'opacity', { duration: 0.35, ease: 'power2.out' });
+
+      const shineTween = gsap.to(shine, {
+        xPercent: 130,
+        duration: 0.75,
+        ease: 'power2.inOut',
+        paused: true,
+      });
+
+      const handleEnter = () => {
+        scaleTo(1.045);
+        glowOpacityTo(1);
+        shineTween.restart();
+        gsap.to(icon, { x: 4, y: -4, duration: 0.35, ease: 'power3.out' });
+      };
+
+      const handleLeave = () => {
+        xTo(0);
+        yTo(0);
+        scaleTo(1);
+        glowOpacityTo(0);
+        gsap.to(icon, { x: 0, y: 0, duration: 0.35, ease: 'power3.out' });
+      };
+
+      const handleMove = (e: MouseEvent) => {
+        const rect = btn.getBoundingClientRect();
+        const relX = e.clientX - rect.left - rect.width / 2;
+        const relY = e.clientY - rect.top - rect.height / 2;
+        xTo(relX * 0.15);
+        yTo(relY * 0.35);
+      };
+
+      const handleDown = () => {
+        gsap.to(btn, { scale: 0.97, duration: 0.15, ease: 'power2.out' });
+      };
+      const handleUp = () => {
+        gsap.to(btn, { scale: 1.045, duration: 0.2, ease: 'power2.out' });
+      };
+
+      btn.addEventListener('mouseenter', handleEnter);
+      btn.addEventListener('mouseleave', handleLeave);
+      btn.addEventListener('mousemove', handleMove);
+      btn.addEventListener('mousedown', handleDown);
+      btn.addEventListener('mouseup', handleUp);
+
+      return () => {
+        btn.removeEventListener('mouseenter', handleEnter);
+        btn.removeEventListener('mouseleave', handleLeave);
+        btn.removeEventListener('mousemove', handleMove);
+        btn.removeEventListener('mousedown', handleDown);
+        btn.removeEventListener('mouseup', handleUp);
+      };
     });
 
     return () => ctx.revert();
@@ -47,18 +119,12 @@ const About: React.FC = () => {
 
   return (
     <div
-      className="bg-[#0A0D10] text-[#E8EDF2] min-h-screen"
+      className="bg-[#0b090a] text-[#E8EDF2] min-h-screen"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <style>{`
         .font-display { font-family: 'Space Grotesk', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-        .grid-bg {
-          background-image:
-            linear-gradient(rgba(94,234,212,0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(94,234,212,0.05) 1px, transparent 1px);
-          background-size: 48px 48px;
-        }
         .trace-line { transform-origin: left center; }
         @keyframes blink {
           0%, 45% { opacity: 1; }
@@ -66,19 +132,37 @@ const About: React.FC = () => {
           100% { opacity: 1; }
         }
         .cursor-blink { animation: blink 1.4s step-end infinite; }
+
+        /* Telemetry ping — matches Home.tsx / Navbar.tsx */
         @keyframes pulse-node {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(94,234,212,0.55); }
-          50% { box-shadow: 0 0 0 6px rgba(94,234,212,0); }
+          0% {
+            box-shadow:
+              0 0 0 0 rgba(255,255,255,0.65),
+              0 0 0 0 rgba(255,255,255,0.3);
+          }
+          60% {
+            box-shadow:
+              0 0 0 5px rgba(255,255,255,0),
+              0 0 0 11px rgba(255,255,255,0);
+          }
+          100% {
+            box-shadow:
+              0 0 0 0 rgba(255,255,255,0),
+              0 0 0 0 rgba(255,255,255,0);
+          }
         }
-        .node { animation: pulse-node 2.2s ease-out infinite; }
+        .node {
+          background: #FFFFFF;
+          animation: pulse-node 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
       `}</style>
 
       {/* Hero */}
       <div className="grid-bg pt-36 pb-24 border-b border-white/10 relative">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="flex items-center gap-3 mb-8 font-mono text-xs tracking-[2px] text-[#5EEAD4]">
-            <span className="w-2 h-2 rounded-full bg-[#5EEAD4] node" />
-            LUSAKA, ZAMBIA — OPERATING SINCE 2024
+          <div className="flex items-center gap-3 mb-8 font-mono text-xs tracking-[2px] text-[#778da9]">
+            <span className="w-2 h-2 rounded-full node" />
+            // About
           </div>
 
           <h1
@@ -86,7 +170,7 @@ const About: React.FC = () => {
             className="font-display text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] mb-8 max-w-4xl"
           >
             We keep the systems{' '}
-            <span className="text-[#5EEAD4]">behind your business</span> running.
+            <span className="text-white/80">behind your business</span> running.
           </h1>
 
           <p className="max-w-xl text-lg text-[#9BA6B0] leading-relaxed">
@@ -96,14 +180,14 @@ const About: React.FC = () => {
           </p>
         </div>
 
-        <div className="trace-line absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#5EEAD4]/50 to-transparent" />
+        <div className="trace-line absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
       </div>
 
       {/* Origin story + live status panel */}
       <div className="max-w-5xl mx-auto px-6 py-24">
         <div className="grid md:grid-cols-12 gap-16 items-start">
           <div className="md:col-span-7">
-            <span className="font-mono text-xs tracking-[2px] text-[#5EEAD4]/80">// HOW WE STARTED</span>
+            <span className="font-mono text-xs tracking-[2px] text-[#778da9]">// HOW WE STARTED</span>
             <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight mt-4 mb-8 leading-tight">
               Built by fixing what other providers gave up on.
             </h2>
@@ -124,31 +208,31 @@ const About: React.FC = () => {
           </div>
 
           <div className="md:col-span-5 reveal-card">
-            <div className="bg-[#0F1418] border border-white/10 rounded-2xl overflow-hidden">
+            <div className="bg-[#141414] border border-white/10 rounded-2xl overflow-hidden">
               <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-                <span className="font-mono text-xs tracking-[2px] text-[#9BA6B0]">SYSTEM STATUS</span>
-                <span className="flex items-center gap-2 font-mono text-xs text-[#5EEAD4]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#5EEAD4] node" />
+                <span className="font-mono text-xs tracking-[2px] text-[#778da9]">SYSTEM STATUS</span>
+                <span className="flex items-center gap-2 font-mono text-xs text-[#778da9]">
+                  <span className="w-1.5 h-1.5 rounded-full node" />
                   ONLINE
                 </span>
               </div>
               <div className="p-6 space-y-5 font-mono text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#9BA6B0]">avg. response time</span>
-                  <span className="text-white">&lt; 2 hrs</span>
+                  <span className="text-[#778da9]">avg. response time</span>
+                  <span className="text-[#ffba08]">&lt; 2 hrs</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#9BA6B0]">support model</span>
-                  <span className="text-white">remote + on-site</span>
+                  <span className="text-[#778da9]">support model</span>
+                  <span className="text-[#ffba08]">remote + on-site</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#9BA6B0]">coverage</span>
-                  <span className="text-white">Lusaka &amp; remote</span>
+                  <span className="text-[#778da9]">coverage</span>
+                  <span className="text-[#ffba08]">Lusaka &amp; remote</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#9BA6B0]">next available slot</span>
-                  <span className="text-white">
-                    this week<span className="cursor-blink">_</span>
+                  <span className="text-[#778da9]">available slots</span>
+                  <span className="text-[#ffba08]">
+                    indefinate<span className="cursor-blink">_</span>
                   </span>
                 </div>
               </div>
@@ -158,9 +242,9 @@ const About: React.FC = () => {
       </div>
 
       {/* How we work — a real sequence, so numbering earns its place */}
-      <div className="bg-[#0D1114] py-24 border-t border-b border-white/10">
+      <div className="bg-[#111011] py-24 border-t border-b border-white/10">
         <div className="max-w-5xl mx-auto px-6">
-          <span className="font-mono text-xs tracking-[2px] text-[#5EEAD4]/80">// HOW WE WORK</span>
+          <span className="font-mono text-xs tracking-[2px] text-[#778da9]">// HOW WE WORK</span>
           <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight mt-4 mb-16">
             Three steps, every project, no shortcuts.
           </h2>
@@ -186,9 +270,9 @@ const About: React.FC = () => {
                 copy: 'We stay reachable after delivery. A system without support isn\u2019t finished, it\u2019s just deferred.',
               },
             ].map(({ icon: Icon, step, title, copy }) => (
-              <div key={step} className="reveal-card bg-[#0D1114] p-10">
+              <div key={step} className="reveal-card bg-[#111011] p-10">
                 <div className="flex items-center justify-between mb-8">
-                  <Icon className="w-6 h-6 text-[#5EEAD4]" />
+                  <Icon className="w-6 h-6 text-white" />
                   <span className="font-mono text-xs text-[#9BA6B0]">{step}</span>
                 </div>
                 <h3 className="font-display text-xl font-semibold mb-3">{title}</h3>
@@ -201,7 +285,7 @@ const About: React.FC = () => {
 
       {/* Values */}
       <div className="max-w-5xl mx-auto px-6 py-24">
-        <span className="font-mono text-xs tracking-[2px] text-[#5EEAD4]/80">// WHAT WE HOLD TO</span>
+        <span className="font-mono text-xs tracking-[2px] text-[#778da9]">// WHAT WE HOLD TO</span>
         <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight mt-4 mb-16">
           Our core values
         </h2>
@@ -224,31 +308,12 @@ const About: React.FC = () => {
               copy: 'Clear communication, fair pricing, and relationships built to last past the first invoice.',
             },
           ].map(({ icon: Icon, title, copy }) => (
-            <div key={title} className="reveal-card border border-white/10 rounded-2xl p-8 hover:border-[#5EEAD4]/40 transition-colors">
-              <Icon className="w-7 h-7 text-[#5EEAD4] mb-6" />
+            <div key={title} className="reveal-card border border-white/10 rounded-2xl p-8 hover:border-white/40 transition-colors">
+              <Icon className="w-7 h-7 text-white mb-6" />
               <h3 className="font-display text-xl font-semibold mb-3">{title}</h3>
               <p className="text-[#9BA6B0] leading-relaxed">{copy}</p>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Final CTA */}
-      <div className="border-t border-white/10 py-24 bg-[#0D1114]">
-        <div className="max-w-2xl mx-auto text-center px-6">
-          <h2 className="font-display text-4xl md:text-5xl font-bold tracking-tight mb-6">
-            Ready to fix this properly?
-          </h2>
-          <p className="text-[#9BA6B0] text-lg mb-10">
-            Tell us what's not working. We'll tell you what it actually takes to fix it.
-          </p>
-          <button
-            onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-            className="group inline-flex items-center gap-2 px-10 py-4 bg-[#5EEAD4] text-[#0A0D10] font-display font-semibold text-base rounded-full hover:bg-[#7FF3E0] transition-all"
-          >
-            Start a Conversation
-            <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 /**
@@ -113,35 +113,67 @@ const Navbar: React.FC = () => {
   return (
     <nav
       ref={navRef}
-      className="fixed top-0 left-0 right-0 z-50 bg-transparent text-[#E8EDF2] transition-all duration-300"
+      className="fixed top-0 left-0 right-0 z-50 bg-[#000000] text-[#E8EDF2] transition-all duration-300"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      <style>{`
+<style>{`
         .font-display { font-family: 'Space Grotesk', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-        @keyframes pulse-node {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(94,234,212,0.55); }
-          50% { box-shadow: 0 0 0 5px rgba(94,234,212,0); }
-        }
-        .node { animation: pulse-node 2.2s ease-out infinite; }
-      `}</style>
 
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between h-20">
+        /* Telemetry ping — sharp inner dot, expanding outer ring, staggered decay */
+        @keyframes pulse-node {
+          0% {
+            box-shadow:
+              0 0 0 0 rgba(255,255,255,0.65),
+              0 0 0 0 rgba(255,255,255,0.3);
+          }
+          60% {
+            box-shadow:
+              0 0 0 5px rgba(255,255,255,0),
+              0 0 0 11px rgba(255,255,255,0);
+          }
+          100% {
+            box-shadow:
+              0 0 0 0 rgba(255,255,255,0),
+              0 0 0 0 rgba(255,255,255,0);
+          }
+        }
+        .node {
+          background: #FFFFFF;
+          animation: pulse-node 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        /* Optional: faint scanning sweep for a "live telemetry" feel */
+        @keyframes scan-sweep {
+          0% { transform: translateX(-100%); opacity: 0; }
+          15% { opacity: 1; }
+          85% { opacity: 1; }
+          100% { transform: translateX(100%); opacity: 0; }
+        }
+        .scan-line {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+          animation: scan-sweep 3.5s ease-in-out infinite;
+          pointer-events: none;
+        }
+      `}</style>
+      <div className="max-w-7xl mx-auto px-5 lg:px-6 w-full">
+        <div className="flex items-center justify-between h-17">
 
           {/* Logo */}
           <NavLink to="/" onClick={closeMobileMenu}>
-            <div ref={logoRef} className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#0F1418] border border-[#5EEAD4]/40 flex items-center justify-center relative">
-                <span className="font-display text-[#5EEAD4] font-bold text-sm">T</span>
-                <span className="absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full bg-[#5EEAD4] node" />
+            <div ref={logoRef} className="flex items-center gap-3 group">
+              <div className="w-8 h-8 rounded-lg bg-[#0a0908] border border-white/25 group-hover:border-white/60 flex items-center justify-center relative transition-colors duration-300">
+                <span className="font-display text-white font-bold text-sm">T</span>
+                <span className="absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full bg-white node" />
               </div>
               <div className="font-display font-semibold tracking-tight text-xl">
-                Tomyx Tech
+                Tomyx_Tech
               </div>
             </div>
           </NavLink>
-
+          
           {/* Desktop Navigation */}
           <div
             ref={linksRef}
@@ -154,15 +186,15 @@ const Navbar: React.FC = () => {
                 onClick={closeMobileMenu}
                 className={({ isActive }) =>
                   `flex items-center gap-2 transition-colors relative group ${
-                    isActive ? 'text-[#5EEAD4]' : 'text-[#9BA6B0] hover:text-white'
+                    isActive ? 'text-[#f8f9fa]' : 'text-[#495057] hover:text-[#f8f9fa]'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    {isActive && <span className="w-1 h-1 rounded-full bg-[#5EEAD4]" />}
+                    {isActive && <span className="w-1 h-1 rounded-full bg-[#495057]" />}
                     {link.name}
-                    <span className="absolute -bottom-2 left-0 w-0 h-px bg-[#5EEAD4] group-hover:w-full transition-all duration-300" />
+                    <span className="absolute -bottom-2 left-0 w-0 h-px bg-[#ced4da] group-hover:w-full transition-all duration-300" />
                   </>
                 )}
               </NavLink>
@@ -171,16 +203,26 @@ const Navbar: React.FC = () => {
 
           {/* Contact Button */}
           <div className="hidden md:block">
-            <NavLink to="/contact">
-              <button
-                ref={buttonRef}
-                className="px-7 py-3 bg-[#5EEAD4] text-[#0A0D10] font-display text-sm font-semibold rounded-full hover:bg-[#7FF3E0] active:scale-95 transition-all"
-              >
-                Let&apos;s Talk
-              </button>
-            </NavLink>
-          </div>
+              <button type="button"
+              onClick={() => {
+              closeMobileMenu();
+              window.open(
+                "https://wa.me/260571239343?text=Hi%20I%20found%20your%20portfolio%20and%20would%20like%20to%20talk",
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
 
+                ref={buttonRef}
+                className=" group relative px-6 py-3 bg-white text-black font-display text-sm font-semibold uppercase tracking-[0.12em] rounded-md overflow-hidden active:scale-95 transition-transform duration-150 flex items-center gap-2"
+              >
+                <span className="relative z-50 flex items-center gap-2 transition-colors duration-300 group-hover:text-white">
+                  Let&apos;s Talk
+                  <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+                <span className="absolute inset-0 bg-black scale-x-0 origin-right group-hover:scale-x-100 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] " />
+              </button>
+          </div>          
           {/* Mobile Hamburger */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -206,13 +248,13 @@ const Navbar: React.FC = () => {
               onClick={closeMobileMenu}
               className={({ isActive }) =>
                 `flex items-center gap-3 py-3 transition-colors ${
-                  isActive ? 'text-[#5EEAD4]' : 'text-[#9BA6B0] hover:text-white'
+                  isActive ? 'text-[#f8f9fa]' : 'text-[#495057] hover:text-white'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className={`w-1 h-1 rounded-full ${isActive ? 'bg-[#5EEAD4]' : 'bg-transparent'}`} />
+                  <span className={`w-1 h-1 rounded-full ${isActive ? 'bg-[#f8f9fa]' : 'bg-transparent'}`} />
                   {link.name}
                 </>
               )}
@@ -220,11 +262,20 @@ const Navbar: React.FC = () => {
           ))}
 
           <div className="pt-6 mt-4 border-t border-white/10">
-            <NavLink to="/contact" onClick={closeMobileMenu}>
-              <button className="w-full py-4 bg-[#5EEAD4] text-[#0A0D10] text-center rounded-full font-display font-semibold text-sm hover:bg-[#7FF3E0] transition-all">
-                Let&apos;s Talk
-              </button>
-            </NavLink>
+              <button type="button"
+              onClick={() => {
+              closeMobileMenu();
+              window.open(
+                "https://wa.me/260571239343?text=Hi%20I%20found%20your%20portfolio%20and%20would%20like%20to%20talk",
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+              className="w-full py-4 bg-white text-[#0A0D10] text-center rounded-full font-display font-semibold text-sm hover:bg-black hover:text-white transition-all"
+              aria-label="Let's Talk"
+            >
+              Let's Talk
+            </button>
           </div>
         </div>
       </div>
